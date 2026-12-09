@@ -30,12 +30,32 @@ void clear_matrix(Matrix& M) {
     std::fill(M.begin(), M.end(), 0.0f);
 }
 
+void trace_multiplication(
+    int i,
+    int j,
+    int k,
+    int n,
+    float a,
+    float b,
+    float product,
+    const char* accumulator,
+    float accumulated_value
+) {
+    std::cout << "  i=" << i << ", j=" << j << ", k=" << k
+              << ": A[" << i << "," << k << "] (flat " << i * n + k
+              << ")=" << a << " * B[" << k << "," << j << "] (flat "
+              << k * n + j << ")=" << b << " = " << product << "; "
+              << accumulator << "[" << i << "," << j << "] (flat "
+              << i * n + j << ") is now " << accumulated_value << "\n";
+}
+
 // Loop order: i-j-k
 void matmul_ijk(
     const Matrix& A,
     const Matrix& B,
     Matrix& C,
-    int n
+    int n,
+    bool trace
 ) {
     clear_matrix(C);
 
@@ -44,7 +64,16 @@ void matmul_ijk(
             float sum = 0.0f;
 
             for (int k = 0; k < n; k++) {
-                sum += get(A, i, k, n) * get(B, k, j, n);
+                float a = get(A, i, k, n);
+                float b = get(B, k, j, n);
+                float product = a * b;
+                sum += product;
+
+                if (trace) {
+                    trace_multiplication(
+                        i, j, k, n, a, b, product, "sum", sum
+                    );
+                }
             }
 
             set_value(C, i, j, n, sum);
@@ -57,7 +86,8 @@ void matmul_ikj(
     const Matrix& A,
     const Matrix& B,
     Matrix& C,
-    int n
+    int n,
+    bool trace
 ) {
     clear_matrix(C);
 
@@ -66,10 +96,33 @@ void matmul_ikj(
             float aik = get(A, i, k, n);
 
             for (int j = 0; j < n; j++) {
-                C[i * n + j] += aik * B[k * n + j];
+                float bkj = B[k * n + j];
+                float product = aik * bkj;
+                C[i * n + j] += product;
+
+                if (trace) {
+                    trace_multiplication(
+                        i, j, k, n, aik, bkj, product, "C", C[i * n + j]
+                    );
+                }
             }
         }
     }
+}
+
+void show_small_matrix_trace() {
+    constexpr int n = 2;
+    const Matrix A = {1.0f, 2.0f, 3.0f, 4.0f};
+    const Matrix B = {5.0f, 6.0f, 7.0f, 8.0f};
+    Matrix C(n * n);
+
+    std::cout << "2 x 2 row-major trace (A=[1 2; 3 4], B=[5 6; 7 8])\n";
+    std::cout << "i-j-k traversal:\n";
+    matmul_ijk(A, B, C, n, true);
+
+    std::cout << "i-k-j traversal:\n";
+    matmul_ikj(A, B, C, n, true);
+    std::cout << "\n";
 }
 
 double checksum(const Matrix& M) {
@@ -106,12 +159,12 @@ double measure_milliseconds(
     int repetitions
 ) {
     // Warm-up run
-    function(A, B, C, n);
+    function(A, B, C, n, false);
 
     auto start = std::chrono::steady_clock::now();
 
     for (int r = 0; r < repetitions; r++) {
-        function(A, B, C, n);
+        function(A, B, C, n, false);
     }
 
     auto end = std::chrono::steady_clock::now();
@@ -141,6 +194,8 @@ int main(int argc, char* argv[]) {
 
     std::cout << "Matrix size: " << n << " x " << n << "\n";
     std::cout << "Repetitions: " << repetitions << "\n\n";
+
+    show_small_matrix_trace();
 
     std::size_t elements =
         static_cast<std::size_t>(n) * static_cast<std::size_t>(n);

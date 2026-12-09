@@ -17,8 +17,8 @@ sudo apt install build-essential
 ```
 
 ```bash
-g++ -std=c++17 -O3 -Wall -Wextra -pedantic mm_order.cpp -o mm_order
-g++ -std=c++17 -O0 -Wall -Wextra -pedantic mm_order.cpp -o mm_order_unoptimized
+g++ -std=c++17 -O3 -Wall -Wextra -pedantic mm_order.cpp -o build/mm_order
+g++ -std=c++17 -O0 -Wall -Wextra -pedantic mm_order.cpp -o build/mm_order_unoptimized
 ```
 
 ## Run
@@ -26,22 +26,24 @@ g++ -std=c++17 -O0 -Wall -Wextra -pedantic mm_order.cpp -o mm_order_unoptimized
 The program accepts an optional matrix size and repetition count. Defaults are `256` and `3`:
 
 ```bash
-./mm_order [matrix-size] [repetitions]
+./build/mm_order [matrix-size] [repetitions]
 ```
 
 For example, run each matrix size with both builds:
 
 ```bash
-./mm_order 128 3
-./mm_order 256 3
-./mm_order 512 3
+./build/mm_order 128 3
+./build/mm_order 256 3
+./build/mm_order 512 3
 
-./mm_order_unoptimized 128 3
-./mm_order_unoptimized 256 3
-./mm_order_unoptimized 512 3
+./build/mm_order_unoptimized 128 3
+./build/mm_order_unoptimized 256 3
+./build/mm_order_unoptimized 512 3
 ```
 
 The program reports the average time per multiplication, checksums, the maximum element-wise difference between results, and the speedup of **i-k-j** over **i-j-k**. Because matrix values and accumulation use `float`, rounding occurs during calculations; the two loop orders add terms in different orders, so small differences in the checksums and results are expected. Values are printed to three decimal places, so very small differences may appear as `0.000`. A speedup above `1x` means **i-k-j** was faster. Timings depend on the machine and system load; run each case more than once and compare results on the same machine.
+
+Each run also prints a 2 x 2 example trace showing the changing loop indices, row-major element offsets, and partial result for both loop orders. This trace runs separately from the benchmark timings.
 
 ## Discuss
 
